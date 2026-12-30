@@ -8,7 +8,7 @@ class AskQuestionSerializer(serializers.Serializer):
 
     question = serializers.CharField(max_length=2000, trim_whitespace=True)
     locale = serializers.ChoiceField(
-        choices=['fr', 'wo', 'dyo'],
+        choices=['fr', 'en', 'fon', 'wo', 'dyo'],
         required=False,
         default='fr',
     )

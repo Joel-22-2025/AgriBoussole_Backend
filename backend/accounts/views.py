@@ -1,3 +1,7 @@
+import mimetypes
+import os
+
+from django.http import FileResponse
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
@@ -590,3 +594,80 @@ class AdminDeleteView(APIView):
 
         target.delete()
         return Response({'message': 'ADMIN supprimé avec succès.'}, status=status.HTTP_204_NO_CONTENT)
+
+
+# ============================================================================
+# Admin : justificatif et suppression d'une SAEI
+# ============================================================================
+class SaeiJustificatifView(APIView):
+    """Télécharge le justificatif joint à une demande SAEI (admins uniquement).
+
+    Le fichier passe par l'API (JWT requis) au lieu d'une URL /media/ publique :
+    il contient des pièces administratives et /media/ n'est pas servi en production.
+    """
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request, pk):
+        profile = SaeiProfile.objects.filter(pk=pk).first()
+        if profile is None or not profile.justificatif:
+            return Response(
+                {'error': True, 'message': 'Aucun justificatif pour cette demande.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            handle = profile.justificatif.open('rb')
+        except (FileNotFoundError, OSError):
+            return Response(
+                {
+                    'error': True,
+                    'message': 'Le fichier du justificatif est introuvable sur le serveur.',
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        filename = os.path.basename(profile.justificatif.name)
+        content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+        return FileResponse(handle, content_type=content_type, filename=filename)
+
+
+class SaeiDeleteView(APIView):
+    """Supprime un compte SAEI (et ses offres, formations, publications…).
+
+    `?structure=supprimer` supprime aussi la fiche de l'annuaire si aucune autre
+    SAEI n'y est rattachée ; sinon la fiche est retirée de l'annuaire (dépubliée)
+    pour pouvoir être réattribuée plus tard.
+    """
+
+    permission_classes = [IsAdmin]
+
+    def delete(self, request, pk):
+        profile = SaeiProfile.objects.select_related('user', 'structure').filter(pk=pk).first()
+        if profile is None:
+            return Response(
+                {'error': True, 'message': 'SAEI introuvable.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        structure = profile.structure
+        supprimer_structure = request.query_params.get('structure') == 'supprimer'
+        nom = structure.nom if structure else profile.nom_structure_demandee
+        user = profile.user
+
+        with transaction.atomic():
+            if profile.justificatif:
+                profile.justificatif.delete(save=False)
+            user.delete()  # supprime aussi le profil SAEI en cascade
+            structure_action = 'aucune'
+            if structure is not None:
+                if supprimer_structure and not structure.saei_profiles.exists():
+                    structure.delete()
+                    structure_action = 'supprimee'
+                else:
+                    structure.est_publiee = False
+                    structure.save(update_fields=['est_publiee'])
+                    structure_action = 'retiree'
+
+        return Response(
+            {'message': f'SAEI « {nom} » supprimée.', 'structure': structure_action},
+            status=status.HTTP_200_OK,
+        )

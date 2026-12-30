@@ -108,6 +108,23 @@ class IndicateurSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['created_at', 'likes_count', 'liked_by_me', 'commentaires']
 
+    def validate(self, attrs):
+        from .medias import valider_fichier
+
+        type_media = attrs.get('type_media', getattr(self.instance, 'type_media', 'TEXTE'))
+        media = attrs.get('media')
+        if type_media == 'TEXTE':
+            if not (attrs.get('contenu') or getattr(self.instance, 'contenu', '')).strip():
+                raise serializers.ValidationError({'contenu': 'Rédigez le texte de l’indicateur.'})
+            attrs['media'] = None
+        else:
+            if media is None and not getattr(self.instance, 'media', None):
+                libelle = 'une image' if type_media == 'IMAGE' else 'une vidéo'
+                raise serializers.ValidationError({'media': f'Ajoutez {libelle} pour ce type d’indicateur.'})
+            if media is not None:
+                valider_fichier(media, type_media, champ='media')
+        return attrs
+
     def get_liked_by_me(self, obj):
         request = self.context.get('request')
         if not request or not request.user.is_authenticated:

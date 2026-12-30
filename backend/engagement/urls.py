@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import formations, reseau, views
 
 urlpatterns = [
     # Tableau de bord et entrepreneurs
@@ -45,4 +45,63 @@ urlpatterns = [
     path('notifications/', views.NotificationListView.as_view(), name='notification-list'),
     path('notifications/lire/', views.NotificationReadView.as_view(), name='notification-read'),
     path('contact-saei/', views.ContactSaeiView.as_view(), name='contact-saei'),
+    # Réseau : annuaire, invitations, groupes, discussions
+    path('reseau/annuaire/', reseau.AnnuaireView.as_view(), name='reseau-annuaire'),
+    path('reseau/invitations/', reseau.InvitationListCreateView.as_view(), name='reseau-invitations'),
+    path(
+        'reseau/invitations/<int:pk>/',
+        reseau.InvitationRepondreView.as_view(),
+        name='reseau-invitation-repondre',
+    ),
+    path('reseau/discussions/', reseau.DiscussionListView.as_view(), name='reseau-discussions'),
+    path(
+        'reseau/discussions/directe/',
+        reseau.DiscussionDirecteView.as_view(),
+        name='reseau-discussion-directe',
+    ),
+    path(
+        'reseau/discussions/<int:pk>/messages/',
+        reseau.DiscussionMessagesView.as_view(),
+        name='reseau-discussion-messages',
+    ),
+    path('reseau/groupes/', reseau.GroupeListCreateView.as_view(), name='reseau-groupes'),
+    path(
+        'reseau/groupes/<int:pk>/adhesion/',
+        reseau.GroupeAdhesionView.as_view(),
+        name='reseau-groupe-adhesion',
+    ),
+    path(
+        'entrepreneur/dashboard/',
+        reseau.EntrepreneurDashboardView.as_view(),
+        name='entrepreneur-dashboard',
+    ),
+    # Espace de formation
+    path('formations/', formations.FormationListCreateView.as_view(), name='formation-list'),
+    path('formations/<int:pk>/', formations.FormationDetailView.as_view(), name='formation-detail'),
+    path(
+        'formations/<int:formation_id>/modules/',
+        formations.ModuleCreateView.as_view(),
+        name='formation-module-create',
+    ),
+    path(
+        'formations/<int:pk>/inscription/',
+        formations.InscriptionView.as_view(),
+        name='formation-inscription',
+    ),
+    path(
+        'formations/<int:pk>/inscrits/',
+        formations.InscritsListView.as_view(),
+        name='formation-inscrits',
+    ),
+    path(
+        'formations/<int:pk>/attribuer/',
+        formations.AttribuerFormationView.as_view(),
+        name='formation-attribuer',
+    ),
+    path('modules/<int:pk>/', formations.ModuleDetailView.as_view(), name='formation-module-detail'),
+    path(
+        'modules/<int:pk>/terminer/',
+        formations.ModuleTermineView.as_view(),
+        name='formation-module-terminer',
+    ),
 ]

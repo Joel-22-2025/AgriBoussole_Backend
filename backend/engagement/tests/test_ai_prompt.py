@@ -53,3 +53,28 @@ def test_prompt_uses_selected_language() -> None:
     )
 
     assert "Réponds toujours en wolof" in messages[0]["content"]
+
+
+def test_prompt_includes_usage_guide_for_each_role() -> None:
+    """Boussole reçoit le guide d'utilisation propre au rôle, sans celui des autres."""
+    context = {
+        "user_query": "Où je trouve mes candidatures ?",
+        "schema_text": "TABLE: accounts_user\n  COLONNES: id, email",
+        "available_tables": ["accounts_user"],
+    }
+
+    entrepreneur = build_prompt(context, role="ENTREPRENEUR")[0]["content"]
+    saei = build_prompt(context, role="SAEI")[0]["content"]
+    admin = build_prompt(context, role="ADMIN")[0]["content"]
+
+    for system in (entrepreneur, saei, admin):
+        assert "GUIDE D'UTILISATION" in system
+        assert "N'invente jamais un menu" in system
+        assert "bouton globe" in system
+
+    assert "Refaire le quiz" in entrepreneur
+    assert "Studio de contenu" not in entrepreneur
+    assert "Studio de contenu" in saei
+    assert "Candidatures reçues" in saei
+    assert "Demandes SAEI" in admin
+    assert "Refaire le quiz" not in admin

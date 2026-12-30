@@ -203,7 +203,7 @@ def ask_database(
         user_query: Question posée par l'utilisateur.
         role: Rôle de l'utilisateur, utilisé pour adapter les conseils
             (formations et accompagnement pour les SAEI).
-        locale: Langue de réponse choisie (``fr``, ``wo``, ``dyo``).
+        locale: Langue de réponse choisie (``fr``, ``en``, ``fon``, ``wo``, ``dyo``).
 
     Returns:
         La réponse finale de Boussole, sans SQL ni jargon technique.

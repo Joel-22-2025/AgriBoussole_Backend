@@ -433,14 +433,19 @@ class SaeiRequestSerializer(serializers.ModelSerializer):
     status = serializers.CharField(source='user.status', read_only=True)
     date_joined = serializers.DateTimeField(source='user.date_joined', read_only=True)
     structure = StructureAdminReadSerializer(read_only=True)
+    has_justificatif = serializers.SerializerMethodField()
 
     class Meta:
         model = SaeiProfile
         fields = [
             'id', 'user_id', 'email', 'first_name', 'last_name',
             'nom_structure_demandee', 'pays', 'ville', 'telephone_structure',
-            'status', 'date_joined', 'structure', 'justificatif', 'message',
+            'status', 'date_joined', 'structure', 'justificatif', 'has_justificatif',
+            'message',
         ]
+
+    def get_has_justificatif(self, obj):
+        return bool(obj.justificatif)
 
 
 class SaeiRequestApproveSerializer(serializers.Serializer):

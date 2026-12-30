@@ -143,9 +143,19 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Médias : Cloudinary si CLOUDINARY_URL est défini (fichiers conservés et diffusés
+# par CDN), sinon disque local servi par config.media (avec requêtes Range).
+CLOUDINARY_URL = config('CLOUDINARY_URL', default='')
+MEDIA_STORAGE_BACKEND = (
+    'config.storage_cloudinary.CloudinaryMediaStorage'
+    if CLOUDINARY_URL
+    else 'django.core.files.storage.FileSystemStorage'
+)
+SERVE_MEDIA = config('SERVE_MEDIA', default=not CLOUDINARY_URL, cast=bool)
+
 STORAGES = {
     'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'BACKEND': MEDIA_STORAGE_BACKEND,
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',

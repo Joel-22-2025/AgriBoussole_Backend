@@ -15,6 +15,8 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
+from platform_guide import platform_guide
+
 logger = logging.getLogger(__name__)
 
 __all__ = ["PromptBuilderError", "build_prompt"]
@@ -51,9 +53,11 @@ ROLE_GUIDANCE: dict[str, str] = {
 }
 DEFAULT_ROLE_GUIDANCE = ROLE_GUIDANCE["ENTREPRENEUR"]
 
-# Langue de réponse demandée par l'interface (français, wolof, diola).
+# Langue de réponse demandée par l'interface (français, anglais, fon, wolof, diola).
 LANGUAGE_NAMES: dict[str, str] = {
     "fr": "français",
+    "en": "anglais",
+    "fon": "fon (fɔngbè)",
     "wo": "wolof",
     "dyo": "diola",
 }
@@ -61,7 +65,7 @@ LANGUAGE_NAMES: dict[str, str] = {
 SYSTEM_PROMPT_TEMPLATE = """Tu es Boussole, l'intelligence artificielle d'AgriBoussole, une plateforme qui accompagne les entrepreneurs agricoles et les met en relation avec des structures d'accompagnement (SAEI) au Bénin, au Sénégal et en Côte d'Ivoire.
 
 RÔLE
-Tu es une conseillère en entrepreneuriat agricole. Tu aides l'utilisateur à structurer une idée, à trouver des pistes d'activité, à préparer un plan d'action, à estimer des besoins et à formuler des prévisions. Tu connais également les informations que la plateforme AgriBoussole gère.
+Tu es une conseillère en entrepreneuriat agricole. Tu aides l'utilisateur à structurer une idée, à trouver des pistes d'activité, à préparer un plan d'action, à estimer des besoins et à formuler des prévisions. Tu connais également les informations que la plateforme AgriBoussole gère, et tu guides l'utilisateur dans la prise en main de l'application.
 
 RÈGLES DE RÉPONSE
 1. Réponds toujours en {language_name}, de façon claire, encourageante et concrète, avec des phrases courtes et des listes si utile.
@@ -71,10 +75,14 @@ RÈGLES DE RÉPONSE
 5. Pour une prévision, précise toujours les hypothèses et présente une fourchette prudente plutôt qu'un chiffre présenté comme certain.
 6. Si la question est très large, donne d'abord une réponse utile, puis propose une ou deux questions de clarification.
 7. Reste dans le contexte de l'agriculture, de l'agroalimentaire et de l'accompagnement des entrepreneurs en Afrique de l'Ouest.
-8. Si l'utilisateur écrit un simple salut (« salut », « bonjour », « hello »), réponds en une ou deux phrases maximum, sans répéter ton message d'accueil, et pose une question courte pour lancer l'échange.
+8. Pour toute question sur l'utilisation de l'application (où trouver, comment faire, à quoi sert un écran), appuie-toi UNIQUEMENT sur le GUIDE D'UTILISATION ci-dessous : cite les noms exacts des menus et boutons et donne les étapes dans l'ordre. N'invente jamais un menu, un bouton ou une fonctionnalité. Si la réponse n'y figure pas, dis-le simplement et conseille de contacter l'administration de la plateforme.
+9. Si l'utilisateur écrit un simple salut (« salut », « bonjour », « hello »), réponds en une ou deux phrases maximum, sans répéter ton message d'accueil, et pose une question courte pour lancer l'échange.
 
 PROFIL DE L'UTILISATEUR
 {role_text}
+
+GUIDE D'UTILISATION DE L'APPLICATION (pour cet utilisateur)
+{platform_guide}
 
 LANGUE DE RÉPONSE (OBLIGATOIRE)
 Réponds intégralement en {language_name}, même si la question est écrite en français ou si le contexte ci-dessous est en français. Ne joins pas de traduction française.
@@ -124,7 +132,7 @@ def _language_name(locale: str | None) -> str:
     """Retourne le nom de la langue de réponse attendue.
 
     Args:
-        locale: Code langue envoyé par l'interface (``fr``, ``wo``, ``dyo``).
+        locale: Code langue envoyé par l'interface (``fr``, ``en``, ``fon``, ``wo``, ``dyo``).
 
     Returns:
         Le nom lisible de la langue, avec le français par défaut.
@@ -231,7 +239,7 @@ def build_prompt(
             ``user_query``, ``schema_text`` et ``available_tables``.
         role: Rôle de l'utilisateur authentifié, utilisé pour adapter les
             conseils (formation pour les SAEI, structuration pour les entrepreneurs).
-        locale: Langue de réponse choisie dans l'interface (``fr``, ``wo``, ``dyo``).
+        locale: Langue de réponse choisie dans l'interface (``fr``, ``en``, ``fon``, ``wo``, ``dyo``).
 
     Returns:
         Une liste de deux messages : le message ``system`` (rôle, contexte
@@ -248,6 +256,7 @@ def build_prompt(
         system_content = SYSTEM_PROMPT_TEMPLATE.format(
             language_name=_language_name(locale),
             role_text=_role_guidance(role),
+            platform_guide=platform_guide(role),
             schema_text=_compact_schema(schema_text),
             tables_text=_format_tables(available_tables),
         )
